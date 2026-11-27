@@ -26,15 +26,15 @@ describe('buildIssueBody', () => {
     const body = buildIssueBody(headings, env, now);
     assert.ok(body.startsWith('## What happened\n'));
     assert.ok(body.includes('- Eisha: 0.1.0'));
-    assert.ok(body.includes('- ffmpeg: ffmpeg version 6.1.1'));
+    assert.ok(body.includes('- Converter: ffmpeg version 6.1.1'));
     assert.ok(body.includes('- Last video: mp4: h264 + aac'));
     assert.ok(body.includes('- Remote: ssh-remote'));
     assert.ok(body.includes('- UI language: ja'));
   });
 
-  it('says so when ffmpeg or a video is missing', () => {
+  it('says so when a converter or a video is missing', () => {
     const body = buildIssueBody(headings, { ...env, ffmpeg: undefined, lastVideo: undefined, remote: undefined }, now);
-    assert.ok(body.includes('- ffmpeg: not found'));
+    assert.ok(body.includes('- Converter: none'));
     assert.ok(body.includes('- Last video: none'));
     assert.ok(body.includes('- Remote: none'));
   });

@@ -14,6 +14,9 @@ export type AudioSource = { mode: 'direct' } | { mode: 'stream'; mime: string };
 
 export type UnplayableReason = 'needsFfmpeg' | 'noVideo' | 'unreadable';
 
+/** Something worth telling the viewer while the video plays. */
+export type PlayerNotice = 'soundNeedsFfmpeg' | 'slowVideo';
+
 export interface PlayerInit {
   type: 'init';
   video: VideoSource;
@@ -26,8 +29,11 @@ export interface PlayerInit {
   volume: number;
   muted: boolean;
   settings: PlayerSettings;
-  /** Whether ffmpeg was found, so sound that VS Code cannot decode is converted. */
-  ffmpeg: boolean;
+  /** Whether a converter is at hand; without one, sound the editor cannot decode stays silent. */
+  canConvert: boolean;
+  notice: PlayerNotice | null;
+  /** Formats of the file, shown with a notice. */
+  formats: string;
   strings: Record<string, string>;
 }
 
@@ -52,11 +58,14 @@ export type PlayerCommand =
 export type HostMessage =
   | PlayerInit
   | { type: 'unplayable'; reason: UnplayableReason; detail: string; strings: Record<string, string> }
+  /** The data that follows begins at `time`, not where it was asked to. */
+  | { type: 'began'; track: TrackKind; gen: number; time: number }
   | { type: 'chunk'; track: TrackKind; gen: number; data: Uint8Array }
   | { type: 'end'; track: TrackKind; gen: number }
   | { type: 'streamError'; track: TrackKind; gen: number; message: string }
   | { type: 'command'; name: PlayerCommand; arg?: number }
-  | { type: 'settings'; settings: PlayerSettings };
+  | { type: 'settings'; settings: PlayerSettings }
+  | { type: 'inspect'; id: number };
 
 export type PlayerAction = 'installFfmpeg' | 'checkFfmpeg' | 'reportIssue' | 'openSettings';
 
@@ -69,4 +78,27 @@ export type WebviewMessage =
   | { type: 'state'; time: number; duration: number; speed: number; volume: number; muted: boolean }
   | { type: 'focus'; focused: boolean }
   | { type: 'action'; name: PlayerAction }
-  | { type: 'problem'; message: string };
+  | { type: 'problem'; message: string }
+  | { type: 'inspection'; id: number; state: PlayerInspection };
+
+/** What the player is doing right now. Used by the tests. */
+export interface PlayerInspection {
+  /** `init` once a video is loaded, `unplayable` when a message is shown instead. */
+  phase: 'loading' | 'init' | 'unplayable';
+  videoMode: 'direct' | 'stream' | null;
+  audioMode: 'direct' | 'stream' | null;
+  time: number;
+  duration: number;
+  paused: boolean;
+  speed: number;
+  videoWidth: number;
+  videoReadyState: number;
+  /** Start of the buffered picture around the current position, when it is converted. */
+  videoBufferedStart: number | null;
+  /** Position of the separately converted sound, when there is one. */
+  soundTime: number | null;
+  soundPaused: boolean | null;
+  soundBufferedSeconds: number | null;
+  notice: string | null;
+  message: string | null;
+}

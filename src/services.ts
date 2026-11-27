@@ -2,7 +2,9 @@ import * as vscode from 'vscode';
 import { rememberPosition, recallPosition, type StoredPosition } from './core/positions';
 import type { PlayerSettings } from './core/protocol';
 import { clampSpeed, sanitizeSettings } from './core/settings';
-import { locateFfmpeg, type FfmpegTools } from './ffmpeg';
+import { BundledConverter } from './bundled';
+import type { Converter } from './converter';
+import { FfmpegConverter } from './ffmpeg';
 
 const POSITIONS_KEY = 'positions';
 const PREFS_KEY = 'prefs';
@@ -24,7 +26,8 @@ export class Services {
   readonly log: vscode.LogOutputChannel;
   /** Formats of the last opened video, for issue reports. Never its name or path. */
   lastVideo: string | undefined;
-  private tools: Promise<FfmpegTools | null> | undefined;
+  private installed: Promise<FfmpegConverter | null> | undefined;
+  private bundled: Promise<BundledConverter | null> | undefined;
 
   constructor(readonly context: vscode.ExtensionContext) {
     this.log = vscode.window.createOutputChannel('Eisha', { log: true });
@@ -35,17 +38,28 @@ export class Services {
     return vscode.workspace.getConfiguration('eisha');
   }
 
-  ffmpeg(): Promise<FfmpegTools | null> {
-    this.tools ??= locateFfmpeg(this.config().get<string>('ffmpegPath', '')).then((tools) => {
-      this.log.info(tools ? `ffmpeg found: ${tools.version}` : 'ffmpeg not found');
-      return tools;
+  /** The ffmpeg installed on this machine, if any. */
+  ffmpeg(): Promise<FfmpegConverter | null> {
+    this.installed ??= FfmpegConverter.locate(this.config().get<string>('ffmpegPath', '')).then((found) => {
+      this.log.info(found ? `ffmpeg found: ${found.version}` : 'ffmpeg not found; using the built-in converter');
+      return found;
     });
-    return this.tools;
+    return this.installed;
+  }
+
+  /** The installed ffmpeg when there is one, otherwise the converter that ships with Eisha. */
+  async converter(): Promise<Converter | null> {
+    const installed = await this.ffmpeg();
+    if (installed) {
+      return installed;
+    }
+    this.bundled ??= BundledConverter.locate(this.context.extensionPath);
+    return this.bundled;
   }
 
   /** Makes the next call to `ffmpeg()` search again. */
   forgetFfmpeg(): void {
-    this.tools = undefined;
+    this.installed = undefined;
   }
 
   settings(): PlayerSettings {

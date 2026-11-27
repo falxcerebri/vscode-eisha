@@ -2,7 +2,7 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'out/', 'release/', '.vscode-test/', 'node_modules/'] },
+  { ignores: ['dist/', 'out/', 'release/', '.vscode-test/', 'node_modules/', '.libav-build/', 'vendor/'] },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {

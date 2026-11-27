@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { installCommand } from './core/install-help';
-import type { PlayerCommand } from './core/protocol';
+import type { PlayerCommand, PlayerInspection } from './core/protocol';
 import { openIssue, openRepository } from './feedback';
 import { PlayerProvider, VIEW_TYPE } from './provider';
 import { Services } from './services';
@@ -38,7 +38,9 @@ async function showInstallHelp(services: Services, provider: PlayerProvider): Pr
   const website = vscode.l10n.t('Open ffmpeg.org');
 
   const choice = await vscode.window.showInformationMessage(
-    vscode.l10n.t('Eisha uses ffmpeg to play sound and video formats that VS Code cannot play by itself.'),
+    vscode.l10n.t(
+      'With ffmpeg installed, Eisha plays more formats, and converts faster than with its built-in converter.',
+    ),
     { modal: true, detail: [where, how, command].filter(Boolean).join('\n\n') },
     ...(command ? [copy] : []),
     lookAgain,
@@ -56,10 +58,10 @@ async function showInstallHelp(services: Services, provider: PlayerProvider): Pr
 
 async function checkFfmpeg(services: Services, provider: PlayerProvider): Promise<void> {
   services.forgetFfmpeg();
-  const tools = await services.ffmpeg();
+  const found = await services.ffmpeg();
   provider.reloadAll();
-  if (tools) {
-    void vscode.window.showInformationMessage(vscode.l10n.t('ffmpeg found: {0}', tools.ffmpeg));
+  if (found) {
+    void vscode.window.showInformationMessage(vscode.l10n.t('ffmpeg found: {0}', found.ffmpeg));
   } else {
     const help = vscode.l10n.t('How to Install ffmpeg');
     const choice = await vscode.window.showWarningMessage(vscode.l10n.t('ffmpeg was not found.'), help);
@@ -69,13 +71,21 @@ async function checkFfmpeg(services: Services, provider: PlayerProvider): Promis
   }
 }
 
-export function activate(context: vscode.ExtensionContext): void {
+/** What `activate` returns. Only the tests use it. */
+export interface EishaApi {
+  /** The state of the player used last, or `undefined` when none is open. */
+  inspect(): Promise<PlayerInspection> | undefined;
+  /** Which converter is in use: `ffmpeg`, `bundled` or `none`. */
+  engine(): Promise<string>;
+}
+
+export function activate(context: vscode.ExtensionContext): EishaApi {
   const services = new Services(context);
   const provider = new PlayerProvider(services);
   const version = (context.extension.packageJSON as { version: string }).version;
 
   const feedbackContext = async (): Promise<{ ffmpegVersion?: string; lastVideo?: string }> => ({
-    ffmpegVersion: (await services.ffmpeg())?.version,
+    ffmpegVersion: (await services.converter())?.version,
     lastVideo: services.lastVideo,
   });
 
@@ -112,6 +122,11 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
   );
+
+  return {
+    inspect: () => provider.inspect(),
+    engine: async () => (await services.converter())?.engine ?? 'none',
+  };
 }
 
 export function deactivate(): void {

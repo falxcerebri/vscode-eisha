@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { PlayerCommand } from './core/protocol';
+import type { PlayerCommand, PlayerInspection } from './core/protocol';
 import type { Services } from './services';
 import { PlayerSession } from './session';
 
@@ -40,6 +40,11 @@ export class PlayerProvider implements vscode.CustomReadonlyEditorProvider {
   command(name: PlayerCommand, arg?: number): void {
     const target = [...this.sessions].find((s) => s.focused) ?? this.lastActive;
     target?.command(name, arg);
+  }
+
+  /** The state of the player used last, for the tests. */
+  inspect(): Promise<PlayerInspection> | undefined {
+    return this.lastActive?.inspect();
   }
 
   pushSettings(): void {

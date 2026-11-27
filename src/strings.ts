@@ -17,10 +17,14 @@ export function playerStrings(): Record<string, string> {
     installFfmpeg: vscode.l10n.t('How to Install ffmpeg'),
     checkFfmpeg: vscode.l10n.t('Look Again'),
     noSound: vscode.l10n.t(
-      'No sound? VS Code cannot play some sound formats, such as AAC, by itself. Eisha converts them with ffmpeg, which was not found on this machine.',
+      'No sound? VS Code cannot play some sound formats, such as AAC, by itself, and no converter was found.',
     ),
-    needsFfmpeg: vscode.l10n.t(
-      'VS Code cannot play this kind of video by itself. Eisha converts it with ffmpeg, which was not found on this machine.',
+    needsFfmpeg: vscode.l10n.t('Eisha needs ffmpeg to play this video, and ffmpeg was not found on this machine.'),
+    soundNeedsFfmpeg: vscode.l10n.t(
+      'Eisha needs ffmpeg to play the sound of this video, and ffmpeg was not found on this machine.',
+    ),
+    slowVideo: vscode.l10n.t(
+      'Without ffmpeg, Eisha converts this video with its built-in converter, which may not keep up. Install ffmpeg for smooth playback.',
     ),
     noVideo: vscode.l10n.t('This file has no video track.'),
     unreadable: vscode.l10n.t('This file could not be read as a video.'),

@@ -32,6 +32,14 @@ const configs = tests
         minify: production,
         sourcemap: !production,
       },
+      // One conversion with the built-in converter runs in its own thread.
+      {
+        ...node,
+        entryPoints: ['src/bundled-worker.ts'],
+        outfile: 'dist/bundled-worker.js',
+        minify: production,
+        sourcemap: !production,
+      },
       // The player page runs in the editor's webview, which is a browser.
       {
         bundle: true,

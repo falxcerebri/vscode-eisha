@@ -10,7 +10,7 @@ export interface FeedbackEnvironment {
   /** Kind of remote window (`ssh-remote`, `wsl`, ...), when there is one. */
   remote?: string;
   language: string;
-  /** First line of `ffmpeg -version`, when ffmpeg was found. */
+  /** The converter in use: the first line of `ffmpeg -version`, or the built-in converter's version. */
   ffmpeg?: string;
   /** Formats of the last opened video (`mp4: h264 + aac`), without its name or path. */
   lastVideo?: string;
@@ -47,7 +47,7 @@ export function buildIssueBody(headings: FeedbackHeadings, env: FeedbackEnvironm
     '## Environment',
     '',
     `- Eisha: ${env.extensionVersion}`,
-    `- ffmpeg: ${env.ffmpeg ?? 'not found'}`,
+    `- Converter: ${env.ffmpeg ?? 'none'}`,
     `- Last video: ${env.lastVideo ?? 'none'}`,
     `- Editor: ${env.editor}`,
     `- OS: ${env.os}`,

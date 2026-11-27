@@ -4,6 +4,7 @@ import type {
   PlayerAction,
   PlayerCommand,
   PlayerInit,
+  PlayerInspection,
   PlayerSettings,
   UnplayableReason,
   WebviewMessage,
@@ -57,7 +58,12 @@ const SAVE_MS = 5000;
 const SOUND_WAIT_MS = 4000;
 /** The sound is moved back in place when it is further than this from the picture. */
 const MAX_DRIFT = 0.15;
+/** Below this the sound is left alone; above it, it is eased back by playing it this much slower or faster. */
+const SMALL_DRIFT = 0.03;
+const DRIFT_NUDGE = 0.04;
 const VOLUME_STEP = 0.05;
+/** An MP3 encoder starts with about this much silence before the first real sample. */
+const MP3_DELAY = 0.025;
 
 function actionButton(label: string, action: PlayerAction): HTMLButtonElement {
   const button = document.createElement('button');
@@ -119,6 +125,7 @@ class Player {
         high: 120,
         low: 60,
         sequence: true,
+        delay: MP3_DELAY,
         post,
         clock,
         onError: (detail) => this.soundFailed(detail),
@@ -141,6 +148,7 @@ class Player {
         high: 40,
         low: 15,
         sequence: false,
+        delay: 0,
         post,
         clock,
         onError: (detail) => this.videoFailed(detail),
@@ -163,6 +171,12 @@ class Player {
       this.play();
     } else {
       bigPlay.hidden = false;
+    }
+    if (init.notice) {
+      this.showNotice(`${this.strings[init.notice]} (${init.formats})`, [
+        actionButton(this.strings.installFfmpeg, 'installFfmpeg'),
+        actionButton(this.strings.checkFfmpeg, 'checkFfmpeg'),
+      ]);
     }
     window.setInterval(() => this.tick(), TICK_MS);
     this.render();
@@ -229,6 +243,31 @@ class Player {
     this.wake();
   }
 
+  inspect(): PlayerInspection {
+    const sound = this.audioTrack ? audio : null;
+    let soundBuffered = 0;
+    for (let i = 0; i < audio.buffered.length; i++) {
+      soundBuffered += audio.buffered.end(i) - audio.buffered.start(i);
+    }
+    return {
+      phase: stage.classList.contains('unplayable') ? 'unplayable' : 'init',
+      videoMode: this.init.video.mode,
+      audioMode: this.init.audio.mode,
+      time: this.time(),
+      duration: this.duration(),
+      paused: video.paused,
+      speed: video.playbackRate,
+      videoWidth: video.videoWidth,
+      videoReadyState: video.readyState,
+      videoBufferedStart: this.videoTrack && video.buffered.length > 0 ? video.buffered.start(0) : null,
+      soundTime: sound ? sound.currentTime : null,
+      soundPaused: sound ? sound.paused : null,
+      soundBufferedSeconds: sound ? soundBuffered : null,
+      notice: notice.hidden ? null : noticeText.textContent,
+      message: message.hidden ? null : messageText.textContent,
+    };
+  }
+
   updateSettings(settings: PlayerSettings): void {
     this.settings = settings;
     this.buildSpeedMenu();
@@ -277,15 +316,19 @@ class Player {
   }
 
   private startVideo(): void {
-    video.play().catch((error: unknown) => {
-      // The editor refused to start without a click; wait for one.
-      if (error instanceof DOMException && error.name === 'NotAllowedError') {
-        this.wantPlaying = false;
-        bigPlay.hidden = false;
-        this.render();
-      }
-    });
+    video.play().catch(this.refused);
   }
+
+  /** The editor refuses to start sound until the page has been clicked or a key pressed; wait for that. */
+  private readonly refused = (error: unknown): void => {
+    if (error instanceof DOMException && error.name === 'NotAllowedError') {
+      this.wantPlaying = false;
+      video.pause();
+      audio.pause();
+      bigPlay.hidden = false;
+      this.render();
+    }
+  };
 
   private seek(target: number, announce = true): void {
     const duration = this.duration();
@@ -378,9 +421,21 @@ class Player {
       if (running && soundReady && !silent) {
         if (audio.paused) {
           audio.currentTime = t;
-          audio.play().catch(() => undefined);
-        } else if (Math.abs(audio.currentTime - t) > MAX_DRIFT * Math.max(1, video.playbackRate)) {
-          audio.currentTime = t;
+          // The muted picture may start by itself, but it must not run on without its sound.
+          audio.play().catch(this.refused);
+        } else {
+          // Positive when the sound is ahead of the picture.
+          const drift = audio.currentTime - t;
+          const rate = video.playbackRate;
+          if (Math.abs(drift) > MAX_DRIFT * Math.max(1, rate)) {
+            audio.currentTime = t;
+            audio.playbackRate = rate;
+          } else if (Math.abs(drift) > SMALL_DRIFT) {
+            // Close the gap by playing the sound a little slower or faster, which is not heard as a jump.
+            audio.playbackRate = rate * (drift > 0 ? 1 - DRIFT_NUDGE : 1 + DRIFT_NUDGE);
+          } else {
+            audio.playbackRate = rate;
+          }
         }
       } else if (!audio.paused) {
         audio.pause();
@@ -396,7 +451,7 @@ class Player {
 
   /** Without ffmpeg the picture may play in silence; say why, once. */
   private checkSound(): void {
-    if (this.soundChecked || this.init.ffmpeg || video.paused || video.currentTime < 2) {
+    if (this.soundChecked || this.init.canConvert || video.paused || video.currentTime < 2) {
       return;
     }
     this.soundChecked = true;
@@ -521,7 +576,7 @@ class Player {
     video.addEventListener('error', () => {
       if (this.init.video.mode === 'direct') {
         post({ type: 'problem', message: `video element: ${video.error?.message ?? 'unknown error'}` });
-        showUnplayable(this.init.ffmpeg ? 'unreadable' : 'needsFfmpeg', '', {
+        showUnplayable(this.init.canConvert ? 'unreadable' : 'needsFfmpeg', '', {
           ...this.strings,
           unreadable: this.strings.playbackFailed,
         });
@@ -653,6 +708,26 @@ class Player {
 
 let player: Player | undefined;
 
+function idleInspection(): PlayerInspection {
+  return {
+    phase: message.hidden ? 'loading' : 'unplayable',
+    videoMode: null,
+    audioMode: null,
+    time: 0,
+    duration: 0,
+    paused: true,
+    speed: 1,
+    videoWidth: 0,
+    videoReadyState: 0,
+    videoBufferedStart: null,
+    soundTime: null,
+    soundPaused: null,
+    soundBufferedSeconds: null,
+    notice: null,
+    message: message.hidden ? null : messageText.textContent,
+  };
+}
+
 function deliver(data: HostMessage): void {
   switch (data.type) {
     case 'init':
@@ -660,6 +735,9 @@ function deliver(data: HostMessage): void {
       break;
     case 'unplayable':
       showUnplayable(data.reason, data.detail, data.strings);
+      break;
+    case 'began':
+      player?.[`${data.track}Track`]?.began(data.gen, data.time);
       break;
     case 'chunk':
       player?.[`${data.track}Track`]?.push(data.gen, data.data);
@@ -675,6 +753,9 @@ function deliver(data: HostMessage): void {
       break;
     case 'settings':
       player?.updateSettings(data.settings);
+      break;
+    case 'inspect':
+      post({ type: 'inspection', id: data.id, state: player?.inspect() ?? idleInspection() });
       break;
   }
 }

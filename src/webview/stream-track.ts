@@ -15,6 +15,8 @@ export interface TrackOptions {
   low: number;
   /** The stream carries no timestamps (MP3), so pieces are placed one after another. */
   sequence: boolean;
+  /** Seconds by which the converted data starts late, such as an encoder's lead-in; it is placed that much earlier. */
+  delay: number;
   post(message: WebviewMessage): void;
   /** The playback position everything follows. */
   clock(): number;
@@ -96,6 +98,14 @@ export class StreamTrack {
   /** The track has ended before `time`: there is nothing to wait for. */
   exhausted(time: number): boolean {
     return this.failed || (this.ended && this.queue.length === 0 && time >= this.bufferedEnd() - 0.3);
+  }
+
+  /** The conversion begins at `time`, for example at a keyframe before the wanted position. */
+  began(gen: number, time: number): void {
+    if (gen === this.gen) {
+      this.start = time;
+      this.needsOffset = true;
+    }
   }
 
   push(gen: number, data: Uint8Array): void {
@@ -187,7 +197,7 @@ export class StreamTrack {
       }
       if (this.needsOffset) {
         this.needsOffset = false;
-        buffer.timestampOffset = this.start;
+        buffer.timestampOffset = this.start - this.options.delay;
       }
 
       const now = this.options.clock();

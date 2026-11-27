@@ -1,17 +1,18 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { audioStreamArgs, videoStreamArgs } from './core/ffmpeg-args';
+import type { Converter, StreamHandle } from './converter';
 import type { MediaInfo } from './core/media-info';
-import { STREAM_AUDIO_MIME, STREAM_VIDEO_MIME, planPlayback, planWithoutFfmpeg, type PlaybackPlan } from './core/plan';
+import { STREAM_AUDIO_MIME, planPlayback, streamVideoMime, type PlaybackPlan } from './core/plan';
 import type {
   HostMessage,
   PlayerAction,
   PlayerCommand,
+  PlayerInspection,
+  PlayerNotice,
   TrackKind,
   UnplayableReason,
   WebviewMessage,
 } from './core/protocol';
-import { probe, startStream, type FfmpegTools, type StreamHandle } from './ffmpeg';
 import { playerHtml } from './html';
 import type { Services } from './services';
 import { playerStrings } from './strings';
@@ -44,9 +45,12 @@ export class PlayerSession implements vscode.Disposable {
   focused = false;
   private readonly disposables: vscode.Disposable[] = [];
   private readonly streams = new Map<TrackKind, { gen: number; handle: StreamHandle }>();
-  private tools: FfmpegTools | null = null;
+  private converter: Converter | null = null;
   private info: MediaInfo | null = null;
+  private plan: PlaybackPlan | null = null;
   private disposed = false;
+  private readonly inspections = new Map<number, (state: PlayerInspection) => void>();
+  private nextInspection = 0;
 
   constructor(
     private readonly services: Services,
@@ -86,6 +90,15 @@ export class PlayerSession implements vscode.Disposable {
   /** Runs a player command, such as a key binding, inside the webview. */
   command(name: PlayerCommand, arg?: number): void {
     this.post({ type: 'command', name, arg });
+  }
+
+  /** Asks the player what it is doing. Used by the tests. */
+  inspect(): Promise<PlayerInspection> {
+    return new Promise((resolve) => {
+      const id = this.nextInspection++;
+      this.inspections.set(id, resolve);
+      this.post({ type: 'inspect', id });
+    });
   }
 
   pushSettings(): void {
@@ -145,6 +158,10 @@ export class PlayerSession implements vscode.Disposable {
           void vscode.commands.executeCommand(ACTION_COMMANDS[message.name]);
         }
         break;
+      case 'inspection':
+        this.inspections.get(message.id)?.(message.state);
+        this.inspections.delete(message.id);
+        break;
       case 'problem':
         this.services.log.warn(`player: ${String(message.message).slice(0, 500)}`);
         break;
@@ -156,47 +173,55 @@ export class PlayerSession implements vscode.Disposable {
     const unplayable = (reason: UnplayableReason, detail = ''): void =>
       this.post({ type: 'unplayable', reason, detail, strings });
 
-    // ffmpeg reads from the disk, so a file from another kind of file system is only shown as it is.
+    // A converter reads from the disk, so a file from another kind of file system is only shown as it is.
     const file = this.uri.scheme === 'file' ? this.uri.fsPath : null;
     const extension = path.extname(this.uri.path);
-    this.tools = file ? await this.services.ffmpeg() : null;
+    this.converter = file ? await this.services.converter() : null;
     this.info = null;
+    this.plan = null;
 
-    let plan: PlaybackPlan | null;
-    if (this.tools && file) {
+    let formats = '';
+    if (this.converter && file) {
       try {
-        this.info = await probe(this.tools, file);
+        this.info = await this.converter.probe(file);
       } catch (error) {
-        this.services.log.error(`ffprobe failed: ${error instanceof Error ? error.message : String(error)}`);
+        this.services.log.error(`could not read the file: ${error instanceof Error ? error.message : String(error)}`);
         unplayable('unreadable');
         return;
       }
-      plan = planPlayback(this.info);
-      this.services.lastVideo = describeFormats(this.info, extension);
-    } else {
-      plan = planWithoutFfmpeg(extension);
+      this.plan = planPlayback(this.info, this.converter.engine);
+      formats = describeFormats(this.info, extension);
+      this.services.lastVideo = formats;
     }
     if (this.disposed) {
       return;
     }
-    if (!plan) {
-      unplayable('needsFfmpeg');
-      return;
-    }
-    if (plan.video === 'none') {
+    const plan = this.plan;
+    if (plan?.video.mode === 'none') {
       unplayable('noVideo');
       return;
+    }
+    if (plan?.video.mode === 'unsupported') {
+      unplayable('needsFfmpeg', formats);
+      return;
+    }
+
+    let notice: PlayerNotice | null = null;
+    if (plan?.audio.mode === 'unsupported') {
+      notice = 'soundNeedsFfmpeg';
+    } else if (plan?.video.mode === 'stream' && plan.video.method === 'transcode-vp8') {
+      notice = 'slowVideo';
     }
 
     const prefs = this.services.startPrefs();
     this.post({
       type: 'init',
+      // Without a converter, the file is handed to the editor's own player as it is.
       video:
-        plan.video === 'direct'
-          ? { mode: 'direct', src: this.panel.webview.asWebviewUri(this.uri).toString() }
-          : { mode: 'stream', mime: STREAM_VIDEO_MIME },
-      // A file without sound needs nothing more than the picture.
-      audio: plan.audio === 'stream' ? { mode: 'stream', mime: STREAM_AUDIO_MIME } : { mode: 'direct' },
+        plan?.video.mode === 'stream'
+          ? { mode: 'stream', mime: streamVideoMime(plan.video.method) }
+          : { mode: 'direct', src: this.panel.webview.asWebviewUri(this.uri).toString() },
+      audio: plan?.audio.mode === 'stream' ? { mode: 'stream', mime: STREAM_AUDIO_MIME } : { mode: 'direct' },
       duration: this.info?.duration ?? null,
       fps: this.info?.video?.fps ?? DEFAULT_FPS,
       startTime: this.services.startPosition(this.uri),
@@ -204,7 +229,9 @@ export class PlayerSession implements vscode.Disposable {
       volume: prefs.volume,
       muted: prefs.muted,
       settings: this.services.settings(),
-      ffmpeg: this.tools !== null,
+      canConvert: this.converter !== null,
+      notice,
+      formats,
       strings,
     });
   }
@@ -212,19 +239,27 @@ export class PlayerSession implements vscode.Disposable {
   private startTrack(track: TrackKind, gen: number, time: number): void {
     this.streams.get(track)?.handle.kill();
     this.streams.delete(track);
-    if (!this.tools || !this.info || this.uri.scheme !== 'file') {
+    const { converter, info, plan } = this;
+    if (!converter || !info || !plan || this.uri.scheme !== 'file') {
       return;
     }
     const file = this.uri.fsPath;
-    const args =
-      track === 'audio' ? audioStreamArgs(file, time, this.info.audio?.sampleRate ?? 0) : videoStreamArgs(file, time);
-    const handle = startStream(this.tools, args, {
+    let request;
+    if (track === 'audio') {
+      request = { track, file, start: time, sampleRate: info.audio?.sampleRate ?? 0 };
+    } else if (plan.video.mode === 'stream') {
+      request = { track, file, start: time, method: plan.video.method };
+    } else {
+      return;
+    }
+    const handle = converter.start(request, {
+      onStart: (began) => this.post({ type: 'began', track, gen, time: began }),
       onData: (data) => this.post({ type: 'chunk', track, gen, data }),
       onEnd: (error) => {
         if (error === null) {
           this.post({ type: 'end', track, gen });
         } else {
-          this.services.log.error(`ffmpeg (${track}) failed: ${error}`);
+          this.services.log.error(`converting the ${track} failed: ${error}`);
           this.post({ type: 'streamError', track, gen, message: error.split('\n').pop() ?? error });
         }
       },

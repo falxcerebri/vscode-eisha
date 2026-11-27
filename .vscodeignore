@@ -1,6 +1,8 @@
 **
 !dist/extension.js
 !dist/player.js
+!dist/bundled-worker.js
+!vendor/libav/**
 !media/player.css
 !l10n/**
 !package.json

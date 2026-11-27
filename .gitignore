@@ -5,3 +5,4 @@ release/
 *.vsix
 .vscode-test
 .env
+.libav-build/
