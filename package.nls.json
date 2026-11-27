@@ -1,5 +1,5 @@
 {
-  "description": "Play MP4, MOV, M4V, WebM and MKV videos with sound in an editor tab. Formats VS Code cannot play, such as AAC sound, are converted by ffmpeg while they play.",
+  "description": "Play MP4, MOV, M4V, WebM and MKV videos with sound in an editor tab. Formats VS Code cannot play, such as AAC sound, are converted while they play. Works with or without ffmpeg installed.",
   "capabilities.virtualWorkspaces": "Videos that are not on a disk can be shown, but their sound cannot be converted.",
   "customEditor.displayName": "Eisha Video Player",
   "command.togglePlay.title": "Play or Pause",

@@ -1,5 +1,5 @@
 {
-  "description": "MP4・MOV・M4V・WebM・MKV の動画を、エディターのタブで音つきで再生します。AAC の音声など VS Code が再生できない形式は、ffmpeg で変換しながら再生します。",
+  "description": "MP4・MOV・M4V・WebM・MKV の動画を、エディターのタブで音つきで再生します。AAC の音声など VS Code が再生できない形式は、変換しながら再生します。ffmpeg が入っていなくても動きます。",
   "capabilities.virtualWorkspaces": "ディスク上にない動画は、映像は表示できますが、音声の変換はできません。",
   "customEditor.displayName": "Eisha 動画プレーヤー",
   "command.togglePlay.title": "再生／一時停止",
