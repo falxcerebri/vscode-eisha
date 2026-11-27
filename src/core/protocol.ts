@@ -90,6 +90,7 @@ export interface PlayerInspection {
   time: number;
   duration: number;
   paused: boolean;
+  muted: boolean;
   speed: number;
   videoWidth: number;
   videoReadyState: number;
