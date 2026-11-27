@@ -167,7 +167,7 @@ class Player {
     const startTime = init.startTime;
     this.videoTrack?.ensure(startTime);
     this.audioTrack?.ensure(startTime);
-    if (init.settings.autoplay) {
+    if (init.settings.autoplay && !this.soundNeedsClick()) {
       this.play();
     } else {
       bigPlay.hidden = false;
@@ -256,6 +256,7 @@ class Player {
       time: this.time(),
       duration: this.duration(),
       paused: video.paused,
+      muted: this.speaker.muted,
       speed: video.playbackRate,
       videoWidth: video.videoWidth,
       videoReadyState: video.readyState,
@@ -317,6 +318,17 @@ class Player {
 
   private startVideo(): void {
     video.play().catch(this.refused);
+  }
+
+  /**
+   * Whether starting now is sure to be refused. Trying anyway would run the
+   * picture for a moment and stop it, and a click during that moment would
+   * count as a pause.
+   */
+  private soundNeedsClick(): boolean {
+    // A separate sound element is refused until the page has been clicked, even when it is muted.
+    // Sound inside the video itself is refused at once, which `refused` handles.
+    return this.audioTrack !== null && !navigator.userActivation?.hasBeenActive;
   }
 
   /** The editor refuses to start sound until the page has been clicked or a key pressed; wait for that. */
@@ -716,6 +728,7 @@ function idleInspection(): PlayerInspection {
     time: 0,
     duration: 0,
     paused: true,
+    muted: false,
     speed: 1,
     videoWidth: 0,
     videoReadyState: 0,
