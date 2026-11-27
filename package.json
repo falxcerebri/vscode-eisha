@@ -1,0 +1,503 @@
+{
+  "name": "vscode-eisha",
+  "displayName": "Eisha — Video Player with Sound",
+  "description": "%description%",
+  "version": "0.1.0",
+  "publisher": "moriyama-dev",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "author": {
+    "name": "Yoshiro Moriyama"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/moriyama-dev/vscode-eisha.git"
+  },
+  "homepage": "https://github.com/moriyama-dev/vscode-eisha#readme",
+  "bugs": {
+    "url": "https://github.com/moriyama-dev/vscode-eisha/issues"
+  },
+  "engines": {
+    "vscode": "^1.140.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "video",
+    "video player",
+    "mp4",
+    "webm",
+    "mkv",
+    "mov",
+    "audio",
+    "sound",
+    "aac",
+    "ffmpeg",
+    "preview",
+    "media player"
+  ],
+  "main": "./dist/extension.js",
+  "l10n": "./l10n",
+  "activationEvents": [],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "%capabilities.virtualWorkspaces%"
+    }
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "eisha.player",
+        "displayName": "%customEditor.displayName%",
+        "priority": "default",
+        "selector": [
+          {
+            "filenamePattern": "*.mp4"
+          },
+          {
+            "filenamePattern": "*.m4v"
+          },
+          {
+            "filenamePattern": "*.mov"
+          },
+          {
+            "filenamePattern": "*.webm"
+          },
+          {
+            "filenamePattern": "*.mkv"
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "eisha.togglePlay",
+        "title": "%command.togglePlay.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.seekBackward",
+        "title": "%command.seekBackward.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.seekForward",
+        "title": "%command.seekForward.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.seekBackwardLarge",
+        "title": "%command.seekBackwardLarge.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.seekForwardLarge",
+        "title": "%command.seekForwardLarge.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.frameBackward",
+        "title": "%command.frameBackward.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.frameForward",
+        "title": "%command.frameForward.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.jumpToStart",
+        "title": "%command.jumpToStart.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.speedUp",
+        "title": "%command.speedUp.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.speedDown",
+        "title": "%command.speedDown.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.resetSpeed",
+        "title": "%command.resetSpeed.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.volumeUp",
+        "title": "%command.volumeUp.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.volumeDown",
+        "title": "%command.volumeDown.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.toggleMute",
+        "title": "%command.toggleMute.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.toggleFullscreen",
+        "title": "%command.toggleFullscreen.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "title": "%command.jumpToPercent.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.installFfmpeg",
+        "title": "%command.installFfmpeg.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.checkFfmpeg",
+        "title": "%command.checkFfmpeg.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.openSettings",
+        "title": "%command.openSettings.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.reportIssue",
+        "title": "%command.reportIssue.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.requestFeature",
+        "title": "%command.requestFeature.title%",
+        "category": "Eisha"
+      },
+      {
+        "command": "eisha.openRepository",
+        "title": "%command.openRepository.title%",
+        "category": "Eisha"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "eisha.togglePlay",
+        "key": "space",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.togglePlay",
+        "key": "k",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.seekBackward",
+        "key": "left",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.seekForward",
+        "key": "right",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.seekBackwardLarge",
+        "key": "j",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.seekForwardLarge",
+        "key": "l",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.frameBackward",
+        "key": ",",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.frameForward",
+        "key": ".",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToStart",
+        "key": "home",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.speedUp",
+        "key": "shift+.",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.speedDown",
+        "key": "shift+,",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.volumeUp",
+        "key": "up",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.volumeDown",
+        "key": "down",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.toggleMute",
+        "key": "m",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.toggleFullscreen",
+        "key": "f",
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "0",
+        "args": 0,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "1",
+        "args": 10,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "2",
+        "args": 20,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "3",
+        "args": 30,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "4",
+        "args": 40,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "5",
+        "args": 50,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "6",
+        "args": 60,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "7",
+        "args": 70,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "8",
+        "args": 80,
+        "when": "eisha.playerFocused"
+      },
+      {
+        "command": "eisha.jumpToPercent",
+        "key": "9",
+        "args": 90,
+        "when": "eisha.playerFocused"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "eisha.togglePlay",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.seekBackward",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.seekForward",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.seekBackwardLarge",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.seekForwardLarge",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.frameBackward",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.frameForward",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.jumpToStart",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.speedUp",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.speedDown",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.resetSpeed",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.volumeUp",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.volumeDown",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.toggleMute",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.toggleFullscreen",
+          "when": "activeCustomEditorId == 'eisha.player'"
+        },
+        {
+          "command": "eisha.jumpToPercent",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Eisha",
+      "properties": {
+        "eisha.seekStep": {
+          "type": "number",
+          "default": 5,
+          "minimum": 0.1,
+          "maximum": 600,
+          "order": 0,
+          "markdownDescription": "%config.seekStep%"
+        },
+        "eisha.largeSeekStep": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0.1,
+          "maximum": 3600,
+          "order": 1,
+          "markdownDescription": "%config.largeSeekStep%"
+        },
+        "eisha.speeds": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 4
+          },
+          "default": [
+            0.5,
+            0.75,
+            1,
+            1.25,
+            1.5,
+            1.75,
+            2,
+            2.5,
+            3
+          ],
+          "order": 2,
+          "markdownDescription": "%config.speeds%"
+        },
+        "eisha.defaultSpeed": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0.1,
+          "maximum": 4,
+          "order": 3,
+          "markdownDescription": "%config.defaultSpeed%"
+        },
+        "eisha.rememberSpeed": {
+          "type": "boolean",
+          "default": true,
+          "order": 4,
+          "markdownDescription": "%config.rememberSpeed%"
+        },
+        "eisha.resumePosition": {
+          "type": "boolean",
+          "default": true,
+          "order": 5,
+          "markdownDescription": "%config.resumePosition%"
+        },
+        "eisha.autoplay": {
+          "type": "boolean",
+          "default": true,
+          "order": 6,
+          "markdownDescription": "%config.autoplay%"
+        },
+        "eisha.ffmpegPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 7,
+          "markdownDescription": "%config.ffmpegPath%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "node esbuild.mjs --production",
+    "compile": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/webview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build:tests": "node esbuild.mjs --tests",
+    "test:unit": "npm run build:tests && node --test \"out/test/unit/*.test.js\"",
+    "test:integration": "npm run build && npm run build:tests && vscode-test",
+    "test": "npm run test:unit && npm run test:integration",
+    "package": "node -e \"require('fs').mkdirSync('release',{recursive:true})\" && vsce package --no-dependencies --out release/"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/mocha": "10.0.10",
+    "@types/node": "22.20.5",
+    "@types/vscode": "1.140.0",
+    "@vscode/test-cli": "0.0.15",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.14.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1"
+  }
+}
