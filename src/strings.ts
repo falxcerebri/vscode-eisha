@@ -11,6 +11,8 @@ export function playerStrings(): Record<string, string> {
     speed: vscode.l10n.t('Speed'),
     fullscreen: vscode.l10n.t('Full Screen'),
     exitFullscreen: vscode.l10n.t('Exit Full Screen'),
+    moveToNewWindow: vscode.l10n.t('Move to New Window'),
+    moveToMainWindow: vscode.l10n.t('Move Back to Main Window'),
     seek: vscode.l10n.t('Position'),
     settings: vscode.l10n.t('Settings'),
     reportIssue: vscode.l10n.t('Report an Issue'),

@@ -175,8 +175,17 @@ button {
 #stage.muted .when-sound,
 #stage:not(.muted) .when-muted,
 #stage.fullscreen .when-windowed,
-#stage:not(.fullscreen) .when-fullscreen {
+#stage:not(.fullscreen) .when-fullscreen,
+#stage.floating .when-docked,
+#stage:not(.floating) .when-floating {
   display: none;
+}
+
+/* In a narrow editor the volume is still reachable through the mute button and the keys. */
+@media (max-width: 460px) {
+  #volume {
+    display: none;
+  }
 }
 
 #volume {

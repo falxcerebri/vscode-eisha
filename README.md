@@ -24,6 +24,7 @@ Eisha converts the parts VS Code cannot play **while the video plays**. It does 
 
 - **Sound for every video**, synchronized with the picture, at any speed.
 - **Fast start**: conversion runs alongside playback, from the position you are watching.
+- **On another screen**: move the player into a window of its own, and go on working in the editor.
 - **No setup needed**: a small built-in converter is included. If [`ffmpeg`](https://ffmpeg.org/) is installed, Eisha uses it instead, which is faster and handles more formats.
 - **Your keys**: every playback key is a normal VS Code key binding. Change them in **Keyboard Shortcuts**.
 - **Settings** for the seek steps, the list of speeds (up to 4×), the starting speed, resuming where you stopped, and autoplay.
@@ -76,6 +77,12 @@ Open a video from the Explorer. If another video extension opens it instead, rig
 
 VS Code does not let a page start sound by itself. Click the video or press `Space` once to start; after that, everything works from the keyboard.
 
+### In a window of its own
+
+The **Move to New Window** button at the right of the controls takes a video out of the editor window, for example onto another screen. It puts the whole player, with its controls and keys, into a window of its own. The video stays at the same position. VS Code loads the player again in the new window, so click it once to go on playing. The button then reads **Move Back to Main Window**. Both are also commands in the Command Palette.
+
+To open every video in a window of its own, set `eisha.openIn` to `newWindow`. While that window is open, the next videos open in it too, so you only put it in place once. After a restart, VS Code brings the window back where it was.
+
 ### Keys
 
 | Key                   | Action                    |
@@ -104,6 +111,7 @@ The keys only apply while the player has the keyboard focus, so they never get i
 | `eisha.rememberSpeed`  | on          | Start the next video at the speed used last           |
 | `eisha.resumePosition` | on          | Continue from where you stopped                       |
 | `eisha.autoplay`       | on          | Start playing when a video is opened                  |
+| `eisha.openIn`         | `tab`       | `newWindow` opens videos in a window of their own     |
 | `eisha.ffmpegPath`     | empty       | Full path of `ffmpeg`, when it is not found by itself |
 
 ## What plays with what

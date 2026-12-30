@@ -8,6 +8,7 @@ import { FfmpegConverter } from './ffmpeg';
 
 const POSITIONS_KEY = 'positions';
 const PREFS_KEY = 'prefs';
+const OPEN_VIDEOS_KEY = 'openVideos';
 
 interface StoredPrefs {
   speed?: number;
@@ -70,6 +71,21 @@ export class Services {
       speeds: config.get('speeds'),
       autoplay: config.get('autoplay'),
     });
+  }
+
+  /** Whether a video opens in an editor tab or in a window of its own. */
+  openIn(): 'tab' | 'newWindow' {
+    return this.config().get<string>('openIn') === 'newWindow' ? 'newWindow' : 'tab';
+  }
+
+  /** The videos that were open in this workspace when it was last noted. */
+  openVideos(): string[] {
+    const stored = this.context.workspaceState.get<unknown>(OPEN_VIDEOS_KEY, []);
+    return Array.isArray(stored) ? stored.filter((uri): uri is string => typeof uri === 'string') : [];
+  }
+
+  noteOpenVideos(uris: string[]): Thenable<void> {
+    return this.context.workspaceState.update(OPEN_VIDEOS_KEY, uris);
   }
 
   startPrefs(): StartPrefs {

@@ -49,11 +49,14 @@ const volumeSlider = $<HTMLInputElement>('volume');
 const speedButton = $<HTMLButtonElement>('speed');
 const speedMenu = $('speed-menu');
 const settingsButton = $<HTMLButtonElement>('settings');
+const windowButton = $<HTMLButtonElement>('window');
 const fullscreenButton = $<HTMLButtonElement>('fullscreen');
 
 const TICK_MS = 100;
 const IDLE_MS = 2500;
 const SAVE_MS = 5000;
+/** The host is told the position again once it has moved this many seconds. */
+const REPORT_STEP = 1;
 /** How long the picture waits for the sound before starting without it. */
 const SOUND_WAIT_MS = 4000;
 /** The sound is moved back in place when it is further than this from the picture. */
@@ -89,6 +92,7 @@ function showUnplayable(reason: UnplayableReason, detail: string, strings: Recor
 class Player {
   private readonly strings: Record<string, string>;
   private settings: PlayerSettings;
+  private floating: boolean;
   readonly videoTrack: StreamTrack | null = null;
   readonly audioTrack: StreamTrack | null = null;
   /** The element the volume applies to. */
@@ -104,11 +108,13 @@ class Player {
   private toastTimer: number | undefined;
   private ensureTimer: number | undefined;
   private lastSave = 0;
+  private reported = { time: -1, playing: false };
   private soundChecked = false;
 
   constructor(private readonly init: PlayerInit) {
     this.strings = init.strings;
     this.settings = init.settings;
+    this.floating = init.floating;
     this.knownDuration = init.duration;
     this.fps = init.fps > 0 ? init.fps : 30;
     this.pendingSeek = init.startTime > 0 ? init.startTime : null;
@@ -167,7 +173,7 @@ class Player {
     const startTime = init.startTime;
     this.videoTrack?.ensure(startTime);
     this.audioTrack?.ensure(startTime);
-    if (init.settings.autoplay && !this.soundNeedsClick()) {
+    if (init.autoplay && !this.soundNeedsClick()) {
       this.play();
     } else {
       bigPlay.hidden = false;
@@ -258,6 +264,7 @@ class Player {
       paused: video.paused,
       muted: this.speaker.muted,
       speed: video.playbackRate,
+      floating: this.floating,
       videoWidth: video.videoWidth,
       videoReadyState: video.readyState,
       videoBufferedStart: this.videoTrack && video.buffered.length > 0 ? video.buffered.start(0) : null,
@@ -267,6 +274,12 @@ class Player {
       notice: notice.hidden ? null : noticeText.textContent,
       message: message.hidden ? null : messageText.textContent,
     };
+  }
+
+  /** Whether the window button offers a window of the player's own, or the way back. */
+  setFloating(floating: boolean): void {
+    this.floating = floating;
+    this.render();
   }
 
   updateSettings(settings: PlayerSettings): void {
@@ -410,6 +423,20 @@ class Player {
       void document.exitFullscreen();
     } else {
       stage.requestFullscreen().catch(() => undefined);
+    }
+  }
+
+  /**
+   * Moving the player to another window loads this page anew, so the host is
+   * told where the player is; the new page then goes on from there. Called
+   * whenever the controls are drawn, so a jump is told at once.
+   */
+  private report(always = false): void {
+    const time = video.ended ? 0 : this.time();
+    const playing = this.wantPlaying;
+    if (always || playing !== this.reported.playing || Math.abs(time - this.reported.time) >= REPORT_STEP) {
+      this.reported = { time, playing };
+      post({ type: 'progress', time, playing });
     }
   }
 
@@ -604,6 +631,10 @@ class Player {
     playButton.addEventListener('click', () => this.togglePlay());
     muteButton.addEventListener('click', () => this.toggleMute());
     fullscreenButton.addEventListener('click', () => this.toggleFullscreen());
+    windowButton.addEventListener('click', () => {
+      this.report(true);
+      post({ type: 'move', to: this.floating ? 'mainWindow' : 'newWindow' });
+    });
     settingsButton.addEventListener('click', () => post({ type: 'action', name: 'openSettings' }));
     speedButton.addEventListener('click', () => (speedMenu.hidden = !speedMenu.hidden));
     document.addEventListener('pointerdown', (event) => {
@@ -679,6 +710,7 @@ class Player {
     stage.classList.toggle('playing', this.wantPlaying);
     stage.classList.toggle('muted', this.speaker.muted || this.speaker.volume === 0);
     stage.classList.toggle('fullscreen', document.fullscreenElement !== null);
+    stage.classList.toggle('floating', this.floating);
     if (!this.wantPlaying) {
       stage.classList.remove('idle');
     }
@@ -692,6 +724,9 @@ class Player {
     const fullscreenLabel = document.fullscreenElement ? s.exitFullscreen : s.fullscreen;
     fullscreenButton.title = fullscreenLabel;
     fullscreenButton.setAttribute('aria-label', fullscreenLabel);
+    const windowLabel = this.floating ? s.moveToMainWindow : s.moveToNewWindow;
+    windowButton.title = windowLabel;
+    windowButton.setAttribute('aria-label', windowLabel);
 
     timeLabel.textContent = `${formatTime(time, duration >= 3600)} / ${formatTime(duration, duration >= 3600)}`;
     timelinePlayed.style.width = `${ratio * 100}%`;
@@ -715,6 +750,7 @@ class Player {
       !video.ended &&
       (video.paused || video.seeking || video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
     spinner.hidden = !waiting;
+    this.report();
   }
 }
 
@@ -730,6 +766,7 @@ function idleInspection(): PlayerInspection {
     paused: true,
     muted: false,
     speed: 1,
+    floating: false,
     videoWidth: 0,
     videoReadyState: 0,
     videoBufferedStart: null,
@@ -766,6 +803,9 @@ function deliver(data: HostMessage): void {
       break;
     case 'settings':
       player?.updateSettings(data.settings);
+      break;
+    case 'floating':
+      player?.setFloating(data.floating);
       break;
     case 'inspect':
       post({ type: 'inspection', id: data.id, state: player?.inspect() ?? idleInspection() });

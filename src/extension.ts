@@ -101,6 +101,8 @@ export function activate(context: vscode.ExtensionContext): EishaApi {
         provider.command(name, typeof arg === 'number' ? arg : undefined),
       ),
     ),
+    vscode.commands.registerCommand('eisha.moveToNewWindow', () => provider.move(undefined, 'newWindow')),
+    vscode.commands.registerCommand('eisha.moveToMainWindow', () => provider.move(undefined, 'mainWindow')),
     vscode.commands.registerCommand('eisha.installFfmpeg', () => showInstallHelp(services, provider)),
     vscode.commands.registerCommand('eisha.checkFfmpeg', () => checkFfmpeg(services, provider)),
     vscode.commands.registerCommand('eisha.openSettings', () =>

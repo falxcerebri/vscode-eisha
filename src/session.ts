@@ -12,6 +12,7 @@ import type {
   TrackKind,
   UnplayableReason,
   WebviewMessage,
+  WindowPlace,
 } from './core/protocol';
 import { playerHtml } from './html';
 import type { Services } from './services';
@@ -25,6 +26,9 @@ const ACTION_COMMANDS: Record<PlayerAction, string> = {
   reportIssue: 'eisha.reportIssue',
   openSettings: 'eisha.openSettings',
 };
+
+/** How long after asking for it a page may take to load again. */
+const RELOAD_MS = 5000;
 
 function isTrack(value: unknown): value is TrackKind {
   return value === 'audio' || value === 'video';
@@ -40,9 +44,22 @@ function describeFormats(info: MediaInfo, extension: string): string {
   return `${extension.replace('.', '') || 'unknown'}: ${tracks || 'no tracks'}`;
 }
 
+/** What a player asks of whoever keeps the players. */
+export interface SessionHost {
+  focusChanged(): void;
+  move(session: PlayerSession, to: WindowPlace): void;
+}
+
 /** One open video: its webview and the ffmpeg processes converting for it. */
 export class PlayerSession implements vscode.Disposable {
   focused = false;
+  /** Column the player was in before it was given a window of its own. */
+  origin: vscode.ViewColumn | undefined;
+  private isFloating = false;
+  /** Where the player last said it was. A page that is loaded again goes on from there. */
+  private progress: { time: number; playing: boolean } | null = null;
+  private started = false;
+  private reloadExpectedUntil = 0;
   private readonly disposables: vscode.Disposable[] = [];
   private readonly streams = new Map<TrackKind, { gen: number; handle: StreamHandle }>();
   private converter: Converter | null = null;
@@ -54,9 +71,9 @@ export class PlayerSession implements vscode.Disposable {
 
   constructor(
     private readonly services: Services,
-    private readonly uri: vscode.Uri,
+    readonly uri: vscode.Uri,
     readonly panel: vscode.WebviewPanel,
-    private readonly onFocusChange: () => void,
+    private readonly host: SessionHost,
   ) {
     const extensionUri = services.context.extensionUri;
     panel.webview.options = {
@@ -72,7 +89,7 @@ export class PlayerSession implements vscode.Disposable {
       panel.onDidChangeViewState(() => {
         if (!panel.active && this.focused) {
           this.focused = false;
-          this.onFocusChange();
+          this.host.focusChanged();
         }
       }),
     );
@@ -105,8 +122,28 @@ export class PlayerSession implements vscode.Disposable {
     this.post({ type: 'settings', settings: this.services.settings() });
   }
 
+  /** Whether this player was moved into a window of its own, and has not been moved by hand since. */
+  get floating(): boolean {
+    return this.isFloating;
+  }
+
+  set floating(value: boolean) {
+    this.isFloating = value;
+    this.post({ type: 'floating', floating: value });
+  }
+
+  /**
+   * Says that the page is about to be loaded again on purpose. The editor does
+   * that by itself when a player changes windows, which is how a move by hand
+   * is noticed.
+   */
+  expectReload(): void {
+    this.reloadExpectedUntil = Date.now() + RELOAD_MS;
+  }
+
   /** Starts over, for example after ffmpeg was installed. */
   reload(): void {
+    this.expectReload();
     this.stopStreams();
     // The page carries a fresh nonce, so setting it again loads it anew; it then asks for the video.
     this.panel.webview.html = playerHtml(this.panel.webview, this.services.context.extensionUri);
@@ -121,6 +158,12 @@ export class PlayerSession implements vscode.Disposable {
   private receive(message: WebviewMessage): void {
     switch (message.type) {
       case 'ready':
+        if (this.started && Date.now() > this.reloadExpectedUntil) {
+          // The user moved the player between windows; which one it is in now cannot be told.
+          this.isFloating = false;
+        }
+        this.started = true;
+        this.stopStreams();
         void this.load();
         break;
       case 'stream':
@@ -149,13 +192,23 @@ export class PlayerSession implements vscode.Disposable {
           });
         }
         break;
+      case 'progress':
+        if (isTime(message.time)) {
+          this.progress = { time: message.time, playing: message.playing === true };
+        }
+        break;
       case 'focus':
         this.focused = message.focused === true;
-        this.onFocusChange();
+        this.host.focusChanged();
         break;
       case 'action':
         if (Object.hasOwn(ACTION_COMMANDS, message.name)) {
           void vscode.commands.executeCommand(ACTION_COMMANDS[message.name]);
+        }
+        break;
+      case 'move':
+        if (message.to === 'newWindow' || message.to === 'mainWindow') {
+          this.host.move(this, message.to);
         }
         break;
       case 'inspection':
@@ -214,6 +267,7 @@ export class PlayerSession implements vscode.Disposable {
     }
 
     const prefs = this.services.startPrefs();
+    const settings = this.services.settings();
     this.post({
       type: 'init',
       // Without a converter, the file is handed to the editor's own player as it is.
@@ -224,11 +278,13 @@ export class PlayerSession implements vscode.Disposable {
       audio: plan?.audio.mode === 'stream' ? { mode: 'stream', mime: STREAM_AUDIO_MIME } : { mode: 'direct' },
       duration: this.info?.duration ?? null,
       fps: this.info?.video?.fps ?? DEFAULT_FPS,
-      startTime: this.services.startPosition(this.uri),
+      startTime: this.progress?.time ?? this.services.startPosition(this.uri),
       speed: prefs.speed,
       volume: prefs.volume,
       muted: prefs.muted,
-      settings: this.services.settings(),
+      settings,
+      autoplay: this.progress?.playing ?? settings.autoplay,
+      floating: this.floating,
       canConvert: this.converter !== null,
       notice,
       formats,

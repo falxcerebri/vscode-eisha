@@ -10,6 +10,8 @@ const ICONS = {
     '<path d="M3 9v6h4l5 5V4L7 9H3zm18.6 0L20.2 7.6 18 9.8l-2.2-2.2L14.4 9l2.2 2.2-2.2 2.2 1.4 1.4 2.2-2.2 2.2 2.2 1.4-1.4-2.2-2.2z"/>',
   settings:
     '<path transform="translate(-1 0)" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.2h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.7h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>',
+  newWindow: '<path d="M5 5h6v2H7v10h10v-4h2v6H5V5zm8 0h6v6h-2V8.4l-5.3 5.3-1.4-1.4L15.6 7H13V5z"/>',
+  mainWindow: '<path d="M5 5h6v2H7v10h10v-4h2v6H5V5zm6 8h6v-2h-2.6l5.3-5.3-1.4-1.4L13 9.6V7h-2v6z"/>',
   fullscreen: '<path d="M5 5h6v2H7v4H5V5zm8 0h6v6h-2V7h-4V5zM5 13h2v4h4v2H5v-6zm12 0h2v6h-6v-2h4v-4z"/>',
   exitFullscreen: '<path d="M9 5h2v6H5V9h4V5zm4 0h2v4h4v2h-6V5zM5 13h6v6H9v-4H5v-2zm8 0h6v2h-4v4h-2v-6z"/>',
 };
@@ -75,6 +77,7 @@ export function playerHtml(webview: vscode.Webview, extensionUri: vscode.Uri): s
         <div id="speed-menu" role="menu" hidden></div>
       </div>
       <button id="settings" class="icon-button" tabindex="-1">${icon('settings', 'icon')}</button>
+      <button id="window" class="icon-button" tabindex="-1">${icon('newWindow', 'icon when-docked')}${icon('mainWindow', 'icon when-floating')}</button>
       <button id="fullscreen" class="icon-button" tabindex="-1">${icon('fullscreen', 'icon when-windowed')}${icon('exitFullscreen', 'icon when-fullscreen')}</button>
     </div>
   </div>

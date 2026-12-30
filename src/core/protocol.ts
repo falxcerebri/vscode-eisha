@@ -29,6 +29,10 @@ export interface PlayerInit {
   volume: number;
   muted: boolean;
   settings: PlayerSettings;
+  /** Whether to start at once: the setting, or what the player was doing before its page was loaded again. */
+  autoplay: boolean;
+  /** Whether the host moved this player into a window of its own. */
+  floating: boolean;
   /** Whether a converter is at hand; without one, sound the editor cannot decode stays silent. */
   canConvert: boolean;
   notice: PlayerNotice | null;
@@ -65,9 +69,13 @@ export type HostMessage =
   | { type: 'streamError'; track: TrackKind; gen: number; message: string }
   | { type: 'command'; name: PlayerCommand; arg?: number }
   | { type: 'settings'; settings: PlayerSettings }
+  | { type: 'floating'; floating: boolean }
   | { type: 'inspect'; id: number };
 
 export type PlayerAction = 'installFfmpeg' | 'checkFfmpeg' | 'reportIssue' | 'openSettings';
+
+/** Where the window button asks to be moved: a window of the player's own, or back among the other editors. */
+export type WindowPlace = 'newWindow' | 'mainWindow';
 
 export type WebviewMessage =
   | { type: 'ready' }
@@ -76,8 +84,11 @@ export type WebviewMessage =
   /** Hold or release the converter while the player has enough buffered. */
   | { type: 'flow'; track: TrackKind; gen: number; paused: boolean }
   | { type: 'state'; time: number; duration: number; speed: number; volume: number; muted: boolean }
+  /** Where the player is, kept by the host so that a page loaded again goes on from there. */
+  | { type: 'progress'; time: number; playing: boolean }
   | { type: 'focus'; focused: boolean }
   | { type: 'action'; name: PlayerAction }
+  | { type: 'move'; to: WindowPlace }
   | { type: 'problem'; message: string }
   | { type: 'inspection'; id: number; state: PlayerInspection };
 
@@ -92,6 +103,8 @@ export interface PlayerInspection {
   paused: boolean;
   muted: boolean;
   speed: number;
+  /** Whether the window button offers to move the player back to the main window. */
+  floating: boolean;
   videoWidth: number;
   videoReadyState: number;
   /** Start of the buffered picture around the current position, when it is converted. */

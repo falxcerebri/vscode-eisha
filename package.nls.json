@@ -18,6 +18,8 @@
   "command.volumeDown.title": "Volume Down",
   "command.toggleMute.title": "Mute or Unmute",
   "command.toggleFullscreen.title": "Full Screen",
+  "command.moveToNewWindow.title": "Move to New Window",
+  "command.moveToMainWindow.title": "Move Back to Main Window",
   "command.installFfmpeg.title": "How to Install ffmpeg",
   "command.checkFfmpeg.title": "Look for ffmpeg Again",
   "command.openSettings.title": "Open Settings",
@@ -31,5 +33,8 @@
   "config.rememberSpeed": "Start the next video at the speed you used last, instead of `#eisha.defaultSpeed#`.",
   "config.resumePosition": "Continue a video from where you stopped watching it.",
   "config.autoplay": "Start playing as soon as a video is opened.",
+  "config.openIn": "Where a video opens. A video that is already open stays where it is; move it with the window button in the player, or with **Eisha: Move to New Window**.",
+  "config.openIn.tab": "In an editor tab.",
+  "config.openIn.newWindow": "In a window of its own, which can be put on another screen. While that window is open, the next videos open in it too.",
   "config.ffmpegPath": "Full path of the `ffmpeg` program. Leave empty to look for it in `PATH` and the usual install folders. `ffprobe` must be in the same folder."
 }

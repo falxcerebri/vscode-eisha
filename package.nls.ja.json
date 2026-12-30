@@ -18,6 +18,8 @@
   "command.volumeDown.title": "音量を下げる",
   "command.toggleMute.title": "ミュート／ミュート解除",
   "command.toggleFullscreen.title": "全画面表示",
+  "command.moveToNewWindow.title": "新しいウィンドウへ移動",
+  "command.moveToMainWindow.title": "メインウィンドウへ戻す",
   "command.installFfmpeg.title": "ffmpeg の入れ方",
   "command.checkFfmpeg.title": "ffmpeg をもう一度探す",
   "command.openSettings.title": "設定を開く",
@@ -31,5 +33,8 @@
   "config.rememberSpeed": "次の動画を、`#eisha.defaultSpeed#` ではなく、最後に使った速度で始めます。",
   "config.resumePosition": "前回見るのをやめた位置から再生を続けます。",
   "config.autoplay": "動画を開いたら、すぐに再生を始めます。",
+  "config.openIn": "動画を開く場所。すでに開いている動画は動かしません。あとから動かすには、プレーヤーのウィンドウのボタンか、**Eisha: 新しいウィンドウへ移動** を使います。",
+  "config.openIn.tab": "エディターのタブで開きます。",
+  "config.openIn.newWindow": "専用のウィンドウで開きます。別の画面に置けます。そのウィンドウが開いているあいだは、次の動画も同じウィンドウで開きます。",
   "config.ffmpegPath": "`ffmpeg` のフルパス。空のままにすると、`PATH` と一般的なインストール先から探します。`ffprobe` も同じフォルダーにある必要があります。"
 }

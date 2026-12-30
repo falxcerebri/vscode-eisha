@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- **Move to New Window**: a button in the player, and a command, put the player into a window of its own, for example on another screen. The video stays at the same position. **Move Back to Main Window** brings it back.
+- New setting `eisha.openIn`: with `newWindow`, videos open in a window of their own, and share it while it is open.
+- A player whose tab is dragged into another window keeps its position.
+
 ## 0.1.0
 
 First release.
